@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ледяное сердце Викуськи</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; background: #0d0b14; color: #fff; font-family: sans-serif; overflow-x: hidden; }
+  #app { width: 100%; max-width: 480px; min-height: 100%; margin: 0 auto; background: linear-gradient(180deg, #2b1d2e, #120c17); display: flex; flex-direction: column; position: relative; transition: background 0.8s; }
+  .rain { background: linear-gradient(180deg, #101c2c, #0d1520) !important; }
+  .warm { background: linear-gradient(180deg, #4a1942, #241029) !important; }
+  .top { padding: 8px 10px; background: rgba(0,0,0,0.75); border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .loc { font-size: 11px; font-weight: bold; color: #7ee8fa; text-align: center; margin-bottom: 5px; }
+  .bars { display: flex; gap: 8px; font-size: 11px; }
+  .bar-box { flex: 1; background: rgba(255,255,255,0.08); padding: 4px 8px; border-radius: 6px; }
+  .track { height: 5px; background: #000; border-radius: 3px; margin-top: 3px; overflow: hidden; }
+  #b-love { height: 100%; width: 10%; background: linear-gradient(90deg, #56ccf2, #ff6b9d); transition: 0.4s; }
+  #b-cool { height: 100%; width: 20%; background: linear-gradient(90deg, #f2994a, #f2c94c); transition: 0.4s; }
+  #toast { position: fixed; top: 65px; left: 50%; transform: translateX(-50%); background: #ff4b8b; padding: 5px 12px; border-radius: 14px; font-size: 12px; font-weight: bold; opacity: 0; transition: 0.3s; pointer-events: none; z-index: 20; white-space: nowrap; }
+  canvas { width: 100%; height: 220px; display: block; flex-shrink: 0; }
+  .box { flex: 1; background: rgba(15,13,26,0.98); border-top: 2px solid #56ccf2; border-radius: 18px 18px 0 0; padding: 12px 12px 24px; display: flex; flex-direction: column; gap: 8px; }
+  .spk { align-self: flex-start; background: #56ccf2; color: #000; font-weight: bold; font-size: 11px; padding: 3px 9px; border-radius: 5px; }
+  #txt { font-size: 14px; line-height: 1.4; margin-bottom: 4px; cursor: pointer; }
+  .btn { width: 100%; background: rgba(255,255,255,0.1); border: 1px solid rgba(126,232,250,0.45); color: #fff; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.3; text-align: left; cursor: pointer; }
+  .btn:active { background: rgba(255,107,157,0.35); border-color: #ff6b9d; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <div class="loc" id="loc">ГЛАВА 1 • КОФЕЙНЯ</div>
+    <div class="bars">
+      <div class="bar-box">Симпатия: <span id="v-love">2/20</span> ♥<div class="track"><div id="b-love"></div></div></div>
+      <div class="bar-box">Обаяние: <span id="v-cool">4/20</span> ★<div class="track"><div id="b-cool"></div></div></div>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <canvas id="c"></canvas>
+  <div class="box" id="box">
+    <div class="spk" id="spk">МЫСЛИ ГЕРОИНИ</div>
+    <div id="txt"></div>
+    <div id="btns" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+<script>
+const S = [
+  { loc: "ГЛАВА 1 • КОФЕЙНЯ «Псины Вонючие»", bg: "", spk: "МЫСЛИ ГЕРОИНИ", em: 0, t: "Я тайно влюблена в Викуську Букрееву уже полгода. Она неприступная и не захотела со мной целоваться. Сегодня она сидит одна у окна...", c: [
+    ["Подойти с двумя стаканами пива: «Можно присесть? Это тебе»", 1, 2, 1],
+    ["Сказать прямо: «Ало, го типа мутить!»", 2, -2, 0],
+    ["Подсесть рядом и пошутить про то какая она сегодня мега крутая", 3, 3, 2]
+  ]},
+  { loc: "ГЛАВА 1 • КОФЕЙНЯ", bg: "", spk: "ВИКУСЬКА ПОДКРАДУСЬКА", em: 0, t: "Викуська лениво поднимает взгляд: «Я не пью пиво с лохами. Иди отсюда, я люблю Диму, мог мог мог».", c: [
+    ["«Поняла, оставляю пиво на столе — вдруг передумаешь»", 4, 3, 1],
+    ["«Ну ладно, пойду дальше страдать по своим тюбикам!» (Она меня могнула)", 4, -2, -1]
+  ]},
+  { loc: "ГЛАВА 1 • КОФЕЙНЯ", bg: "", spk: "ВИКУСЬКА ПОДКРАДУСЬКА", em: 0, t: "Викуська холодно усмехается: «Встань в очередь из тех, кому я нравлюсь, и не мешай мне делать вид что мега умная, и все меня хотят».", c: [
+    ["«Очереди не для меня. Я просто хотела узнать тебя получше»", 4, 2, 2],
+    ["Молча уйти за дальний столик, не навязываясь", 4, 1, 0]
+  ]},
+  { loc: "ГЛАВА 1 • КОФЕЙНЯ", bg: "", spk: "ВИКУСЬКА ОБОСРУСЬКА", em: 1, t: "Уголок губ Викуськи дёргается: «Смело... И нагло. Пять минут — и чтобы я тебя больше не видела».", c: [
+    ["Уложиться в 4 минуты могу, не надо тут", 4, 4, 2],
+    ["Сказать какая она потрясная, и что мне похуй что у нее есть парность", 4, -1, 0]
+  ]},
+  { loc: "ГЛАВА 2 • ВЕЧЕРНИЙ ЛИВЕНЬ", bg: "rain", spk: "АВТОР", em: 0, t: "Начинается ливень. Ты выходишь с зонтом и видишь Викуську под козырьком — она забыла зонт и достаёт пакет из пятерочки, чтобы надеть себе на голову для того, чтбобы не намокнуть.", c: [
+    ["Молча раскрыть над ней зонт: «Нам в одну сторону, красотка»", 5, 3, 2],
+    ["Кинуть зонт ей в лицо, а самой пойти под дождём", 6, 4, 1],
+    ["Подколоть: «Ну что, королева пятерочки, может ко мне?»", 7, -2, 1]
+  ]},
+  { loc: "ГЛАВА 2 • ВЕЧЕРНИЙ ЛИВЕНЬ", bg: "rain", spk: "ВИКУСЬКА ПЕРДУСЬКА", em: 2, t: "На её щеках появляется румянец: «Ладно... только не думай, что я сразу тебе дам».", c: [
+    ["«Да ну че ты, можешь и со второво»", 8, 3, 2],
+    ["«А жаль, я бы тебе показала как умею»", 8, 1, 1]
+  ]},
+  { loc: "ГЛАВА 2 • ВЕЧЕРНИЙ ЛИВЕНЬ", bg: "rain", spk: "ВИКУСЬКА БОРОДУСЬКА", em: 2, t: "Она смотрит с шоком: «Ты с ума сошла? Заболеешь ведь... Вставай под зонт быстро, упрямая!» — и берет грубо тебя за волосы.", c: [
+    ["Шагнуть ближе под зонт и тепло улыбнуться ей "Да, я люблю, пожёстче"", 8, 4, 1]
+  ]},
+  { loc: "ГЛАВА 2 • ВЕЧЕРНИЙ ЛИВЕНЬ", bg: "rain", spk: "ВИКУСЬКА ПОДКРАДУСЬКА", em: 0, t: "Викуська закатывает глаза: «Очень остроумно». Но через минуту всё-таки нехотя встаёт рядом под край зонта.", c: [
+    ["Может все таки нафиг твоего Диму?", 8, 2, 0],
+    ["Идти молча, делая вид, что ты её могнула", 8, -1, 1]
+  ]},
+  { loc: "ГЛАВА 3 • СМОТРОВАЯ ПЛОЩАДКА", bg: "warm", spk: "ВИКУСЬКА ПОДКРАДУСЬКА", em: 2, t: "Викуська тихо говорит: «Я всегда отшиваю людей, потому что люблю своего бойчика. Ты же знаешь, зачем ты так со мной?»", c: [
+    ["«Потому, что я хочу, поиграться с тобой и бросить тебя, боже, как ты не поняла»", 99, 4, 2],
+    ["«Мне не нужно, чтобы ты сразу отвечала взаимностью. Я всегда буду тебя ждать, подмигнула»", 99, 5, 1],
+    ["«Да я просто, задолбалась от менов, они все падонки»", 99, -10, 0]
+  ]},
+  { loc: "ФИНАЛ 1/4 • ЛЁД РАСТАЯЛ!", bg: "warm", spk: "ВИКУСЬКА ПОДКРАДУСЬКА", em: 3, t: "Викуська нежно улыбается и берёт тебя за руку: «Ты единственная, кто смог подкрадуськнуть мне в сердце... Я тоже в тебя влюбилась».", c: [["Сыграть заново", 0, 0, 0]] },
+  { loc: "ФИНАЛ 2/4 • СВИДАНИЕ!", bg: "warm", spk: "ВИКУСЬКА ПОДКРАДУСЬКА", em: 2, t: "Викуська прячет улыбку: «Не торопи события... Но завтра в 18:00 в пивнухе. И попробуй опоздать!»", c: [["Сыграть заново", 0, 0, 0]] },
+  { loc: "ФИНАЛ 3/4 • ФРЕНДЗОНА", bg: "", spk: "ВИКУСЬКА ПОДКРАДУСЬКА", em: 0, t: "Викуська вздыхает: «Ты классная, правда. Но я подстилка Димы. Давай останемся подругами»", c: [["Сыграть заново", 0, 0, 0]] },
+  { loc: "ФИНАЛ 4/4 • ЛЕДЯНОЙ ОТШИВ", bg: "", spk: "ВИКУСЬКА ПОДКРАДУСЬКА", em: 0, t: "Её лицо снова каменное: «Я так и знала. мОГ мОГ мОГ». Она уходит... к Диме", c: [["Попробовать ещё раз", 0, 0, 0]] }
+];
+let love = 2, cool = 4, em = 0, cur = 0, timer = null, full = "", typing = false;
+const el = id => document.getElementById(id);
+
+function go(idx) {
+  if (idx === 0) { love = 2; cool = 4; }
+  cur = idx;
+  const s = S[idx];
+  em = s.em;
+  el("loc").textContent = s.loc;
+  el("spk").textContent = s.spk;
+  el("app").className = s.bg;
+  el("v-love").textContent = love + "/20";
+  el("v-cool").textContent = cool + "/20";
+  el("b-love").style.width = (love * 5) + "%";
+  el("b-cool").style.width = (cool * 5) + "%";
+  el("spk").style.background = love >= 10 ? "#ff6b9d" : "#56ccf2";
+  el("box").style.borderColor = love >= 10 ? "#ff6b9d" : "#56ccf2";
+  el("btns").innerHTML = "";
+  el("txt").textContent = "";
+  full = s.t; typing = true;
+  let i = 0;
+  clearInterval(timer);
+  timer = setInterval(() => {
+    el("txt").textContent += full[i++];
+    if (i >= full.length) { clearInterval(timer); typing = false; showBtns(s.c); }
+  }, 18);
+}
+
+el("txt").onclick = () => {
+  if (typing) { clearInterval(timer); el("txt").textContent = full; typing = false; showBtns(S[cur].c); }
+};
+
+function showBtns(list) {
+  el("btns").innerHTML = "";
+  list.forEach(item => {
+    const b = document.createElement("button");
+    b.className = "btn";
+    b.textContent = item[0];
+    b.onclick = () => {
+      if (item[1] === 0) { go(0); return; }
+      love = Math.max(0, Math.min(20, love + item[2]));
+      cool = Math.max(0, Math.min(20, cool + item[3]));
+      if (item[2] !== 0) {
+        const t = el("toast");
+        t.style.background = item[2] > 0 ? "#ff4b8b" : "#2b5876";
+        t.textContent = item[2] > 0 ? "+" + item[2] + " ♥ Лёд тает!" : item[2] + " ❄ Стала холоднее";
+        t.style.opacity = 1;
+        setTimeout(() => t.style.opacity = 0, 1600);
+      }
+      let next = item[1];
+      if (next === 99) next = love >= 14 ? 9 : (love >= 9 ? 10 : (cool >= 10 ? 11 : 12));
+      go(next);
+    };
+    el("btns").appendChild(b);
+  });
+}
+
+const cv = el("c"), ctx = cv.getContext("2d");
+const pts = Array.from({length: 35}, () => ({x: Math.random()*400, y: Math.random()*500, v: 1+Math.random()*2}));
+
+function loop(now) {
+  cv.width = cv.offsetWidth; cv.height = cv.offsetHeight;
+  const t = now * 0.001, cx = cv.width / 2, by = cv.height;
+  const sw = Math.sin(t * 1.5) * 3, br = Math.sin(t * 2.5) * 3;
+  const hx = cx + sw, hy = by - 145 + br, fs = sw * 0.5;
+
+  ctx.fillStyle = "#191324";
+  ctx.beginPath(); ctx.moveTo(cx - sw*0.5 - 60, hy - 35); ctx.lineTo(cx - sw*0.5 - 75, by); ctx.lineTo(cx - sw*0.5 + 75, by); ctx.lineTo(cx - sw*0.5 + 60, hy - 35); ctx.fill();
+  ctx.fillStyle = "#261f36";
+  ctx.beginPath(); ctx.ellipse(cx, by + 10, 90, 85, 0, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = "#f5d0be"; ctx.fillRect(hx - 15, hy + 30, 30, 45);
+  ctx.fillStyle = "#111"; ctx.fillRect(hx - 16, hy + 48, 32, 6);
+  ctx.fillStyle = love >= 10 ? "#ff6b9d" : "#56ccf2"; ctx.beginPath(); ctx.arc(hx, hy + 51, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ffe5d6";
+  ctx.beginPath(); ctx.ellipse(hx, hy - 8, 46, 54, 0, 0, Math.PI * 2); ctx.fill();
+
+  if (em >= 2 || love >= 12) {
+    ctx.fillStyle = "rgba(255,105,155,0.45)";
+    ctx.beginPath(); ctx.ellipse(hx+fs-25, hy+8, 11, 6, 0, 0, Math.PI * 2); ctx.ellipse(hx+fs+25, hy+8, 11, 6, 0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  const ex = hx + fs, ey = hy - 8;
+  if (Math.sin(t * 1.7) > 0.98) {
+    ctx.strokeStyle = "#111"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ex-30, ey); ctx.lineTo(ex-12, ey); ctx.moveTo(ex+12, ey); ctx.lineTo(ex+30, ey); ctx.stroke();
+  } else {
+    [-20, 20].forEach(dx => {
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(ex+dx, ey, 10, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = love >= 11 ? "#56ccf2" : "#24669c"; ctx.beginPath(); ctx.arc(ex+dx, ey, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(ex+dx, ey, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex+dx-2, ey-2, 2, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  ctx.strokeStyle = "#1f172e"; ctx.lineWidth = 2.5; ctx.beginPath();
+  ctx.moveTo(ex-30, ey-13); ctx.lineTo(ex-12, ey-12); ctx.moveTo(ex+12, ey-13); ctx.lineTo(ex+30, ey-(em===0?16:13)); ctx.stroke();
+  ctx.strokeStyle = "#d6456b"; ctx.beginPath();
+  if (em === 0) { ctx.moveTo(ex-10, ey+25); ctx.lineTo(ex+11, ey+22); }
+  else if (em === 1) { ctx.arc(ex, ey+25, 4, 0, Math.PI * 2); }
+  else { ctx.arc(ex, ey+20, 11, 0.2, Math.PI-0.2); }
+  ctx.stroke();
+
+  ctx.fillStyle = "#191324";
+  ctx.beginPath(); ctx.arc(hx, hy-18, 50, Math.PI, 0); ctx.lineTo(hx+35, hy-30); ctx.lineTo(hx+15+fs*0.4, hy-14); ctx.lineTo(hx-10+fs*0.4, hy-14); ctx.lineTo(hx-35, hy-30); ctx.fill();
+  ctx.fillRect(hx-50, hy-20, 10, 95); ctx.fillRect(hx+40, hy-20, 10, 95);
+
+  pts.forEach(p => {
+    ctx.fillStyle = love >= 11 ? "rgba(255,117,140,0.6)" : "rgba(174,242,255,0.5)";
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); ctx.fill();
+    p.y += love >= 11 ? -p.v*0.6 : p.v;
+    if (p.y > cv.height) p.y = 0; if (p.y < 0) p.y = cv.height;
+  });
+  requestAnimationFrame(loop);
+}
+
+go(0);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
